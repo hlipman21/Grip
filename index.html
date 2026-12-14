@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Grip">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#15120f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Grip: 4x4 Off-Road</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Grip<span class="tag">4x4 Off-Road</span></h1>
+  <span id="status" class="status" aria-live="polite"></span>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-tab="offroad" aria-current="page">4WD Mode</button>
+  <button type="button" data-tab="map">Interactive Map</button>
+  <button type="button" data-tab="rec">Trip Recorder</button>
+  <button type="button" data-tab="db"><span class="tl">Off-Road Maps (Database)</span><span class="ts">Off-Road Maps</span></button>
+</nav>
+
+<main>
+  <!-- ============ GUIDE ============ -->
+  <section id="tab-guide" class="tab active" aria-label="4WD Mode">
+    <section class="band"><div class="wrap">
+      <div class="vehbar">
+        <div class="vehhead"><h2 class="gh1"><span id="g-veh">Your vehicle</span> trail mode guide</h2>
+        <p class="lede">Pick your vehicle once, then tap the conditions in front of you.</p></div>
+        <div class="veh">
+          <div id="v-cat" class="vrow">
+            <label>Make<select id="v-make"></select></label>
+            <label>Model<select id="v-model"></select></label>
+            <label>Year<select id="v-year"></select></label>
+            <label>Trim<select id="v-trim"></select></label>
+          </div>
+          <div id="v-custom" class="vrow" hidden>
+            <label>Make<input id="c-make" placeholder="e.g. Toyota" autocomplete="off"></label>
+            <label>Model<input id="c-model" placeholder="e.g. Land Cruiser" autocomplete="off"></label>
+            <label>Year<input id="c-year" inputmode="numeric" placeholder="2025" autocomplete="off"></label>
+            <label>Trim<input id="c-trim" placeholder="e.g. First Edition" autocomplete="off"></label>
+            <button type="button" class="link" id="c-back">Back to the vehicle list</button>
+          </div>
+          <details id="eq">
+            <summary>Equipment on this vehicle <span class="mute">(check it, and fix anything that’s wrong)</span></summary>
+            <div class="eqgrid">
+              <label class="wide">Transfer case<select id="e-tc"></select></label>
+              <label class="ck"><input type="checkbox" id="e-rear"> Rear locker (driver-selectable)</label>
+              <label class="ck"><input type="checkbox" id="e-front"> Front locker</label>
+              <label class="ck"><input type="checkbox" id="e-sway"> Sway bar disconnect</label>
+              <label class="ck"><input type="checkbox" id="e-orp"> <span id="e-orp-l"></span></label>
+              <label class="ck"><input type="checkbox" id="e-crawl"> <span id="e-crawl-l"></span></label>
+              <label class="ck"><input type="checkbox" id="e-modes"> <span id="e-modes-l"></span></label>
+              <label class="ck"><input type="checkbox" id="e-hdc"> Hill Descent Control</label>
+              <button type="button" class="link wide" id="e-reset">Reset to this trim’s standard equipment</button>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div class="top">
+      <div class="scene" aria-label="Picture of the conditions">
+        <figure><svg id="sc-side" viewBox="0 0 480 270" role="img" aria-labelledby="sc-side-cap"></svg><figcaption><b>Side view</b> <span id="sc-side-cap"></span></figcaption></figure>
+        <figure><svg id="sc-front" viewBox="0 0 480 270" role="img" aria-labelledby="sc-front-cap"></svg><figcaption><b>Front view</b> <span id="sc-front-cap"></span></figcaption></figure>
+      </div>
+      <div class="rightcol">
+      <div class="dash" aria-live="polite">
+        <h3 id="g-title">4H</h3>
+        <p class="sum" id="g-sum"></p>
+        <div class="dgrid">
+          <div class="gate"><span class="lab">Transfer case</span><div id="g-gate"></div></div>
+          <div class="btns">
+            <div id="g-tiles" class="tiles"></div>
+            <div class="psi"><span class="lab">Tire pressure to start from</span><b id="g-psi"></b>
+              <div class="track"><div class="fill" id="g-psif"></div></div>
+              <div class="ticks"><span>10</span><span>20</span><span>30</span><span>Street</span></div></div>
+          </div>
+        </div>
+        <p class="pace" id="g-pace"></p>
+      </div>
+        <div id="qs"></div>
+      </div>
+      </div>
+    </div></section>
+
+    <section class="band tipsband"><div class="wrap tg">
+      <div><h2 class="gh2">How to drive it</h2><p class="warn">This is general guidance. Equipment, speed limits and which modes work together vary by model year and options, so check your owner's manual.</p></div>
+      <ol id="g-tips"></ol>
+    </div></section>
+
+    <section class="band full"><div class="wrap">
+      <h2 class="gh2">Every combination at a glance</h2>
+      <p class="mute">All 72 combinations. Tap a row to load it in the panel above.</p>
+      <div class="scroll"><table class="stack"><thead id="g-th"></thead><tbody id="g-tb"></tbody></table></div>
+    </div></section>
+  </section>
+
+  <!-- ============ TRIP RECORDER ============ -->
+  <section id="tab-rec" class="tab" aria-label="Trip Recorder">
+    <div class="rec band"><div class="wrap">
+      <div class="rec-top">
+        <div class="cam">
+          <video id="r-view" playsinline muted autoplay></video>
+          <canvas id="r-canvas" aria-label="Camera view with live map"></canvas>
+          <div id="r-idle" class="cam-idle">
+            <h2 class="gh2">Trip Recorder</h2>
+            <p>Record clips on the trail with a live map in the corner showing where you are and your trail, plus a speedometer. Clips are saved in the app on this device.</p>
+            <button type="button" id="r-start" class="primary big">Turn on camera</button>
+            <div class="alts">
+              <label class="link">Use my phone’s camera app<input type="file" id="r-file" accept="video/*" capture="environment" hidden></label>
+              <label class="link">Import videos<input type="file" id="r-import" accept="video/*" multiple hidden></label>
+            </div>
+          </div>
+          <div id="r-hud" class="cam-hud" hidden><span class="dot-rec"></span><span id="r-time">0:00</span><span id="r-gps"></span></div>
+          <div id="r-ctl" class="cam-ctl" hidden>
+            <div class="cside"><button type="button" id="r-flip" class="cbtn">Flip</button><button type="button" id="r-map" class="cbtn" aria-pressed="true">Map: Satellite</button><button type="button" id="r-spd" class="cbtn" aria-pressed="true">Speed: On</button></div>
+            <button type="button" id="r-rec" class="recbtn" aria-label="Start recording"><i></i></button>
+            <div class="cside"><button type="button" id="r-off" class="cbtn">Camera off</button></div>
+          </div>
+        </div>
+        <aside class="rec-side">
+          <h3>Before you roll</h3>
+          <ul>
+            <li>Mount the phone securely. Don’t hold or tap it while driving; have a passenger run it.</li>
+            <li>The screen stays on while recording. Keep the phone plugged in for long clips.</li>
+            <li>Clips live in this app on this device. Use Download or Share to keep a copy in Photos or on your computer.</li>
+          </ul>
+          <div class="store"><div class="meter"><i id="r-meter"></i></div><p id="r-store" class="mute small">Checking storage…</p></div>
+        </aside>
+      </div>
+      <div class="clips-head"><h2 class="gh2">Saved clips</h2><span id="r-count" class="mute"></span></div>
+      <div id="r-list" class="clips"></div>
+    </div></div>
+
+    <div id="r-player" class="player" hidden role="dialog" aria-label="Clip">
+      <div class="pcard">
+        <video id="p-video" controls playsinline></video>
+        <div class="pbody">
+          <label>Title<input id="p-title" autocomplete="off"></label>
+          <p id="p-meta" class="mute small"></p>
+          <label>Notes<textarea id="p-note" rows="3" placeholder="Trail, conditions, who was driving…"></textarea></label>
+          <div class="pact">
+            <button type="button" id="p-dl" class="primary">Download</button>
+            <button type="button" id="p-share" class="ghost">Share / Save to Photos</button>
+            <button type="button" id="p-map" class="ghost">Show on map</button>
+            <button type="button" id="p-del" class="danger">Delete</button>
+            <button type="button" id="p-close" class="ghost">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="r-toast" class="toast" role="status"></div>
+  </section>
+
+  <!-- ============ MAP ============ -->
+  <!-- ============ OFF-ROAD MAPS (DATABASE) ============ -->
+  <section id="tab-db" class="tab" aria-label="Off-Road Maps (Database)">
+    <div class="db">
+      <div id="db-sub" class="db-sub">
+        <button type="button" data-v="all">All maps</button>
+        <button type="button" data-v="fav">★ Favorites (<span id="db-n-fav">0</span>)</button>
+        <button type="button" data-v="off">Offline (<span id="db-n-off">0</span>)</button>
+        <span class="db-beta">Beta: Texas only</span>
+      </div>
+      <div class="db-filters">
+        <label class="dbq">Search<input id="db-q" type="search" placeholder="Name, city or county…" autocomplete="off"></label>
+        <label>State<select id="db-st" disabled><option>Texas</option></select></label>
+        <label>Type<select id="db-type"></select></label>
+        <label>City<select id="db-city"></select></label>
+        <label>Sort<select id="db-sort"><option value="near">Nearest first</option><option value="az">A to Z</option></select></label>
+        <label class="ck"><input type="checkbox" id="db-ohv"> Off-road driving only</label>
+      </div>
+      <div class="db-split">
+        <div id="db-map" aria-label="Map of places"></div>
+        <div><p id="db-count" class="db-count"></p><div id="db-res"></div>
+        <p class="db-fine">Links open the official agency or park page. Federal maps (NPS, Forest Service) are public domain. Always check current rules and closures with the land manager.</p></div>
+      </div>
+    </div>
+    <input type="file" id="db-file" accept="application/pdf,image/*" hidden>
+    <div id="db-toast" class="db-toast" role="status" hidden></div>
+  </section>
+
+  <section id="tab-map" class="tab" aria-label="Map">
+    <div id="map"></div>
+
+    <form id="search" class="search" role="search">
+      <input id="q" type="search" placeholder="Search a place, trail or town" autocomplete="off" aria-label="Search places">
+      <button type="submit" aria-label="Search">Go</button>
+    </form>
+
+    <div class="basemaps" role="group" aria-label="Map style">
+      <button type="button" data-base="hybrid" aria-pressed="true" title="Satellite with roads and place names">Hybrid</button>
+      <button type="button" data-base="satellite" aria-pressed="false" title="Satellite imagery only">Satellite</button>
+      <button type="button" data-base="street" aria-pressed="false">Street</button>
+      <button type="button" data-base="topo" aria-pressed="false">Topo</button>
+    </div>
+    <button type="button" id="camp-toggle" class="camp-toggle" aria-pressed="false">Camping &amp; public land</button>
+
+    <div class="fabs">
+      <button type="button" id="locate" title="Show my location" aria-label="Show my location">◎</button>
+    </div>
+    <div class="coords" id="coords"></div>
+
+    <button type="button" id="places-toggle" class="camp-toggle places-toggle" aria-pressed="false">Places &amp; directions</button>
+    <aside id="places" class="camp places" aria-label="Places and directions">
+      <div class="camp-head"><h2>Places</h2><button type="button" id="places-close" class="close" aria-label="Hide places panel">×</button></div>
+      <form id="coord-form" class="coord-form" novalidate>
+        <label for="coord-in">Go to coordinates</label>
+        <div class="row"><input id="coord-in" placeholder="30.5104, -95.7650" autocomplete="off" spellcheck="false"><button type="submit" class="primary">Go</button></div>
+        <p id="coord-err" class="err" hidden></p>
+        <p class="mute small">Decimal, N/S/E/W, or degrees-minutes-seconds all work.</p>
+      </form>
+      <div id="target" class="card-box" hidden>
+        <b id="t-name">Pin</b><span id="t-coords" class="mute small"></span>
+        <div class="acts"><button type="button" id="t-dir" class="primary">Directions</button><button type="button" id="t-save" class="ghost">Save</button><button type="button" id="t-copy" class="ghost">Copy</button></div>
+      </div>
+      <div id="route" class="card-box route-box" hidden>
+        <span id="r-to" class="mute small"></span><b id="r-sum"></b>
+        <div class="acts"><button type="button" id="r-follow" class="primary">Start live</button><button type="button" id="r-clear" class="ghost">Clear</button></div>
+        <div class="acts ext"><a id="r-gmap" href="#" target="_blank" rel="noopener">Open in Google Maps</a><a id="r-amap" href="#" target="_blank" rel="noopener">Open in Apple Maps</a></div>
+        <p id="r-note" class="mute small"></p>
+      </div>
+      <div class="acts save-here"><button type="button" id="save-me" class="ghost">Save my location</button><button type="button" id="save-center" class="ghost">Save map center</button></div>
+      <h3 class="pl-head">Saved places <span id="pl-count" class="mute"></span></h3>
+      <ul id="pl-list" class="pl-list"></ul>
+      <div class="acts"><button type="button" id="pl-copy" class="ghost">Copy all</button><button type="button" id="pl-gpx" class="ghost">Download GPX</button></div>
+    </aside>
+    <div id="route-bar" class="route-bar" hidden>
+      <div><b id="rb-sum"></b><span id="rb-to" class="mute small"></span></div>
+      <button type="button" id="rb-follow" class="primary">Start live</button><button type="button" id="rb-open" class="ghost">Details</button><button type="button" id="rb-clear" class="close" aria-label="Clear route">×</button>
+    </div>
+    <div id="pl-toast" class="toast" role="status"></div>
+    <aside id="camp" class="camp" aria-label="Camping">
+      <div class="camp-head">
+        <h2>Camping</h2>
+        <button type="button" id="camp-close" class="close" aria-label="Hide camping panel">×</button>
+        <button type="button" id="camp-go" class="primary" title="Reload campsites for this view">Refresh</button>
+      </div>
+      <fieldset class="layers">
+        <legend class="sr">Layers</legend>
+        <label class="freebox"><input type="checkbox" id="l-free"> <span><b>Free camping only</b><small>Free places you can drive to and camp, from every source</small></span></label>
+        <p id="free-note" class="mute small free-note" hidden>Shaded land (BLM, national forests and grasslands) is where you can generally pull off almost anywhere and camp for free, even with no dot. Outside the shading, roadside camping usually isn’t allowed, so use the dots: free campgrounds and campsites from any agency, county or other source. National forest shading appears once you zoom in closer. Use existing pull-offs, follow posted signs, and check the forest’s Motor Vehicle Use Map for where you can drive.</p>
+        <label><input type="checkbox" id="l-land" checked> <span id="l-land-l">Public land (who manages it)</span></label>
+        <div class="opacity"><label for="l-op">Land shading</label><input type="range" id="l-op" min="10" max="90" value="45"></div>
+        <label><input type="checkbox" id="l-fsc" checked> <i class="dot c-fsc"></i> Forest Service campgrounds</label>
+        <label><input type="checkbox" id="l-fsd" checked> <i class="dot c-fsd"></i> Forest Service dispersed camping</label>
+        <label><input type="checkbox" id="l-blm" checked> <i class="dot c-blm"></i> BLM camping areas</label>
+        <label><input type="checkbox" id="l-osm" checked> <i class="dot c-osm"></i> Other campsites (OpenStreetMap)</label>
+      </fieldset>
+      <details class="legend" open><summary>Map key</summary><div id="legend" class="mute small">Loading…</div></details>
+      <p id="camp-msg" class="mute small">Campsites load automatically as you move the map. Numbered bubbles are groups; zoom in or tap one to see each site.</p>
+      <ul id="camp-list" class="list"></ul>
+      <p class="mute small">BLM and national forest land generally allow free dispersed camping (often up to 14 days) unless posted otherwise. Check the local office for fire restrictions and closures.</p>
+    </aside>
+  </section>
+</main>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script src="vehicles.js"></script>
+<script src="scene.js"></script>
+<script src="guide.js"></script>
+<script src="map.js"></script>
+<script src="recorder.js"></script>
+<script src="places.js"></script>
+<script src="mapsdb-data.js"></script>
+<script src="mapsdb.js"></script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
